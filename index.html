@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family:monospace;padding:24px;background:#0a0a0c;color:#eee">
+<h2>Diagnostics</h2>
+<pre id="out">running...</pre>
+<button onclick="test()">TEST NOTIFICATION</button>
+<script>
+const out = document.getElementById('out');
+const lines = [];
+const add = (k, v) => lines.push(k + ': ' + v);
+
+add('URL', location.href);
+add('host', location.hostname);
+add('secure context', window.isSecureContext);
+add('API present', 'Notification' in window);
+add('permission', ('Notification' in window) ? Notification.permission : 'n/a');
+add('service worker', 'serviceWorker' in navigator);
+add('user agent', navigator.userAgent.slice(0, 60));
+out.textContent = lines.join('\n');
+
+async function test() {
+  const p = await Notification.requestPermission();
+  out.textContent += '\n\npermission now: ' + p;
+  if (p === 'granted') {
+    new Notification('test', { body: 'if you see this, it works' });
+    out.textContent += '\nnotification fired';
+  }
+}
+</script>
+</body>
+</html>
