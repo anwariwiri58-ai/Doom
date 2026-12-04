@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SYSTEM ACCESS</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: #000; overflow: hidden; font-family: "Courier New", monospace; }
+  #matrix { position: fixed; inset: 0; z-index: 0; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 20px; color: #ff1a1a;
+  }
+  .skull {
+    font-size: 90px; line-height: 1; margin-bottom: 10px;
+    filter: drop-shadow(0 0 12px #ff0000) drop-shadow(0 0 30px #8b0000);
+    animation: pulse 2s infinite ease-in-out;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:.55;transform:scale(1.06);} }
+  h1 {
+    font-size: 22px; letter-spacing: 4px; margin-bottom: 8px;
+    text-shadow: 0 0 8px #ff0000, 0 0 20px #8b0000;
+  }
+  .sub {
+    font-size: 12px; letter-spacing: 2px; color: #ff6b6b; margin-bottom: 28px;
+    text-shadow: 0 0 6px #660000;
+  }
+  #permBox {
+    border: 1px solid #ff1a1a; background: rgba(20,0,0,.75);
+    padding: 22px 18px; max-width: 340px; width: 100%;
+    box-shadow: 0 0 20px rgba(255,0,0,.4), inset 0 0 20px rgba(255,0,0,.15);
+  }
+  #permBox p { font-size: 13px; line-height: 1.5; color: #ffb3b3; margin-bottom: 18px; }
+  .btn {
+    display: block; width: 100%; padding: 12px; margin-bottom: 10px; cursor: pointer;
+    background: transparent; border: 1px solid #ff1a1a; color: #ff1a1a;
+    font-family: inherit; font-size: 13px; letter-spacing: 2px; text-transform: uppercase;
+    transition: all .15s;
+  }
+  .btn:hover, .btn:active { background: #ff1a1a; color: #000; box-shadow: 0 0 18px #ff0000; }
+  .allow { border-color: #ff1a1a; }
+  .deny { border-color: #661111; color: #a33; }
+  #status {
+    margin-top: 22px; font-size: 12px; letter-spacing: 2px; color: #ff4d4d;
+    min-height: 18px; text-shadow: 0 0 6px #880000;
+  }
+  .hidden { display: none !important; }
+  .flicker { animation: flick .12s infinite; }
+  @keyframes flick { 0%{opacity:1;} 50%{opacity:.4;} 100%{opacity:1;} }
+  #counter { font-size: 46px; margin: 10px 0; text-shadow: 0 0 14px #ff0000, 0 0 40px #aa0000; }
+  .small { font-size: 11px; color: #ff8080; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+
+<div class="overlay">
+  <div class="skull">☠</div>
+  <h1>SYSTEM ACCESS</h1>
+  <div class="sub">:: UNKNOWN DEVICE CONNECTED ::</div>
+
+  <div id="permBox">
+    <p>This site requests permission to send you<br><b>NOTIFICATIONS</b><br>so it can keep you informed.</p>
+    <button class="btn allow" id="allowBtn">[ ALLOW ]</button>
+    <button class="btn deny" id="denyBtn">[ DENY ]</button>
+  </div>
+
+  <div id="counterWrap" class="hidden">
+    <div class="small">TRANSMITTING PACKETS</div>
+    <div id="counter">0</div>
+    <div class="small">/ 160</div>
+  </div>
+
+  <div id="status"></div>
+</div>
+
+<script>
+/* ---------- MATRIX RAIN ---------- */
+const c = document.getElementById('matrix');
+const ctx = c.getContext('2d');
+let cols, drops, fontSize = 16, chars = '01アイウエオカキクケコサシスセソ☠ﾊﾐﾋｰｳ';
+
+function resize() {
+  c.width = window.innerWidth;
+  c.height = window.innerHeight;
+  cols = Math.floor(c.width / fontSize);
+  drops = Array(cols).fill(1).map(() => Math.random() * c.height / fontSize);
+}
+resize();
+window.addEventListener('resize', resize);
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(0,0,0,0.08)';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.font = fontSize + 'px monospace';
+  for (let i = 0; i < cols; i++) {
+    const ch = chars[Math.floor(Math.random() * chars.length)];
+    const x = i * fontSize;
+    const y = drops[i] * fontSize;
+    ctx.fillStyle = Math.random() > 0.97 ? '#ffffff' : '#ff1a1a';
+    ctx.fillText(ch, x, y);
+    if (y > c.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix, 45);
+
+/* ---------- PRANK LOGIC ---------- */
+const allowBtn  = document.getElementById('allowBtn');
+const denyBtn   = document.getElementById('denyBtn');
+const permBox   = document.getElementById('permBox');
+const statusEl  = document.getElementById('status');
+const counterWrap = document.getElementById('counterWrap');
+const counterEl = document.getElementById('counter');
+
+const TOTAL = 160;
+const messages = [
+  'SYSTEM OVERLOAD DETECTED',
+  'They are watching you',
+  'Connection unstable...',
+  '☠ you have been scanned ☠',
+  'Why did you allow this?',
+  'Secret files found: 12,847',
+  'Tracking signal...',
+  'Do not turn off your device',
+  'Just kidding :)',
+  'Please stop'
+];
+
+function fakeNotif(index) {
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  const body = messages[index % messages.length];
+  try {
+    const n = new Notification('⚠ SYSTEM ALERT #' + (index + 1), {
+      body: body,
+      tag: 'prank-' + index,   // unique tag = stacked notif wall
+      silent: false
+    });
+    setTimeout(() => { try { n.close(); } catch(e){} }, 4000);
+  } catch (e) { /* some phones block too-fast notifs, that's fine */ }
+}
+
+function startStorm() {
+  permBox.classList.add('hidden');
+  counterWrap.classList.remove('hidden');
+  statusEl.textContent = 'PERMISSION GRANTED — SENDING PACKETS...';
+
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i >= TOTAL) {
+      clearInterval(interval);
+      statusEl.textContent = 'TRANSMISSION COMPLETE — 160 PACKETS SENT';
+      setTimeout(() => {
+        statusEl.textContent = 'Tip: reload the page to do it again.';
+      }, 2500);
+      return;
+    }
+    counterEl.textContent = i + 1;
+    fakeNotif(i);
+    i++;
+  }, 55); // ~160 notifs over ~9 seconds — enough to make the phone chug
+}
+
+allowBtn.addEventListener('click', () => {
+  if (!('Notification' in window)) {
+    statusEl.textContent = 'This browser has no notifications — the prank still works.';
+    startStorm();
+    return;
+  }
+  // Ask the real permission first (required on mobile)
+  Notification.requestPermission().then(perm => {
+    if (perm === 'granted') {
+      startStorm();
+    } else {
+      statusEl.textContent = 'You clicked deny... but the storm comes anyway.';
+      startStorm(); // prank: still starts (notifs won't show, but UI does)
+    }
+  });
+});
+
+denyBtn.addEventListener('click', () => {
+  statusEl.textContent = 'Access denied. Backing off...';
+  let countdown = 3;
+  const t = setInterval(() => {
+    countdown--;
+    if (countdown <= 0) {
+      clearInterval(t);
+      statusEl.textContent = 'ACCESS DENIED — RETRY FORCED';
+      allowBtn.click();
+    } else {
+      statusEl.textContent = 'Access denied. Retrying in ' + countdown + '...';
+    }
+  }, 800);
+});
+</script>
+</body>
+</html>
